@@ -37,7 +37,7 @@ import java.io.File
 
 class CameraActivity : ComponentActivity() {
     private lateinit var preview: PreviewView
-    private lateinit var overlay: Overlay
+    private lateinit var guide: Overlay
     private lateinit var stage: FrameLayout
     private lateinit var hint: TextView
     private var camera: Camera? = null
@@ -77,8 +77,8 @@ class CameraActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         preview = PreviewView(this).apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE }
-        overlay = Overlay(this).apply { onDrawn = { setTarget(it) } }
-        stage = FrameLayout(this).apply { addView(preview); addView(overlay) }
+        guide = Overlay(this).apply { onDrawn = { setTarget(it) } }
+        stage = FrameLayout(this).apply { addView(preview); addView(guide) }
         hint = TextView(this).apply {
             textSize = 18f
             setLines(2) // fixed height, so a longer hint never resizes the preview
@@ -92,8 +92,8 @@ class CameraActivity : ComponentActivity() {
             button("Clear") { clear(); camera?.cameraControl?.setZoomRatio(1f) },
             button("Pose") { b ->
                 poseIndex = if (poseIndex == POSES.lastIndex) -1 else poseIndex + 1
-                overlay.pose = POSES.getOrNull(poseIndex)
-                b.text = overlay.pose?.name ?: "Pose"
+                guide.pose = POSES.getOrNull(poseIndex)
+                b.text = guide.pose?.name ?: "Pose"
             },
             button("3:4") { b -> ratio = (ratio + 1) % ratios.size; b.text = ratios[ratio].first; layoutStage() },
             button("Flash off") { b ->
@@ -185,8 +185,8 @@ class CameraActivity : ComponentActivity() {
     private fun clear() {
         tracker = null
         advice = null
-        overlay.frame = null
-        overlay.ready = false
+        guide.frame = null
+        guide.ready = false
         hint.text = "Tap Auto frame, or drag to draw your shot"
     }
 
@@ -215,32 +215,32 @@ class CameraActivity : ComponentActivity() {
     }
 
     private fun setTarget(box: Box) {
-        overlay.frame = box
+        guide.frame = box
         val g = gray() ?: return
         val t = Tracker(trackW, trackH)
-        t.start(g, (box.cx / overlay.width * trackW).toInt(), (box.cy / overlay.height * trackH).toInt())
-        offsetX = box.cx - (t.x + 12) * overlay.width / trackW.toFloat()
-        offsetY = box.cy - (t.y + 12) * overlay.height / trackH.toFloat()
+        t.start(g, (box.cx / guide.width * trackW).toInt(), (box.cy / guide.height * trackH).toInt())
+        offsetX = box.cx - (t.x + 12) * guide.width / trackW.toFloat()
+        offsetY = box.cy - (t.y + 12) * guide.height / trackH.toFloat()
         tracker = t
         show(box)
     }
 
     private fun step() {
         val t = tracker ?: return
-        val old = overlay.frame ?: return
+        val old = guide.frame ?: return
         val g = gray() ?: return
         if (!t.update(g)) { clear(); hint.text = "Lost the subject. Frame it again."; return }
-        val cx = (t.x + 12) * overlay.width / trackW.toFloat() + offsetX
-        val cy = (t.y + 12) * overlay.height / trackH.toFloat() + offsetY
+        val cx = (t.x + 12) * guide.width / trackW.toFloat() + offsetX
+        val cy = (t.y + 12) * guide.height / trackH.toFloat() + offsetY
         val box = Box(cx - old.w / 2, cy - old.h / 2, cx + old.w / 2, cy + old.h / 2)
-        overlay.frame = box
+        guide.frame = box
         show(box)
     }
 
     private fun show(box: Box) {
-        val a = Framing.advise(box, overlay.width.toFloat(), overlay.height.toFloat())
+        val a = Framing.advise(box, guide.width.toFloat(), guide.height.toFloat())
         advice = a
-        overlay.ready = a.ready
+        guide.ready = a.ready
         hint.text = a.text
     }
 
