@@ -113,13 +113,13 @@ class CameraActivity : ComponentActivity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.BLACK)
-            fitsSystemWindows = true
             addView(hint)
             addView(holder, LinearLayout.LayoutParams(-1, 0, 1f))
             addView(tools)
             addView(shutter)
         }
         setContentView(root)
+        root.padForSystemBars()
         holder.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
             if (r - l != or - ol || b - t != ob - ot) holder.post { layoutStage() }
         }
